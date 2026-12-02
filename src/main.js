@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { createWorld } from "./world.js";
 import { createCameraRig } from "./camera.js";
 import { Tornado } from "./tornado.js";
+import { PhysicsWorld } from "./physics.js";
 import { DEFAULT_TUNING } from "./config.js";
 
 const canvas = document.getElementById("scene");
@@ -16,6 +17,7 @@ createWorld(scene);
 const rig = createCameraRig(canvas);
 const tuning = { ...DEFAULT_TUNING };
 const tornado = new Tornado(tuning);
+const physics = new PhysicsWorld(tornado);
 
 addEventListener("resize", () => {
   rig.resize();
@@ -28,6 +30,7 @@ function frame(now) {
   last = now;
 
   tornado.update(dt);
+  physics.step(dt);
   rig.update();
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);

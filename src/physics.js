@@ -1,0 +1,164 @@
+import * as THREE from "three";
+import { WORLD } from "./config.js";
+
+const _wind = new THREE.Vector3();
+const _rel = new THREE.Vector3();
+const _dq = new THREE.Quaternion();
+const _axis = new THREE.Vector3();
+
+export function createBody({
+  pos,
+  half,
+  mass = 1,
+  color = 0xffffff,
+  resistance = 0,
+  held = false,
+  restitution = 0.25,
+  kind = "block",
+}) {
+  const h = half instanceof THREE.Vector3 ? half : new THREE.Vector3(half, half, half);
+  return {
+    id: 0,
+    pos: pos.clone(),
+    vel: new THREE.Vector3(),
+    quat: new THREE.Quaternion(),
+    angVel: new THREE.Vector3(),
+    half: h,
+    mass,
+    color,
+    held,
+    sleeping: !held,
+    sleepTimer: 0,
+    resistance,
+    restitution,
+    contactRadius: h.length(),
+    phase: Math.random() * 100,
+    kind,
+  };
+}
+
+// Half-extent of the rotated box along the world Y axis.
+export function groundSupport(b) {
+  const { x, y, z, w } = b.quat;
+  const m01 = 2 * (x * y + z * w);
+  const m11 = 1 - 2 * (x * x + z * z);
+  const m21 = 2 * (y * z - x * w);
+  return Math.abs(m01) * b.half.x + Math.abs(m11) * b.half.y + Math.abs(m21) * b.half.z;
+}
+
+export class PhysicsWorld {
+  constructor(tornado) {
+    this.tornado = tornado;
+    this.bodies = [];
+    this.fixedStep = 1 / 60;
+    this.accumulator = 0;
+    this.drag = 2.3;
+  }
+
+  add(body) {
+    body.id = this.bodies.length;
+    this.bodies.push(body);
+    return body;
+  }
+
+  clear() {
+    this.bodies.length = 0;
+  }
+
+  step(dt) {
+    this.accumulator += Math.min(dt, 0.1);
+    let steps = 0;
+    while (this.accumulator >= this.fixedStep && steps < 4) {
+      this.substep(this.fixedStep);
+      this.accumulator -= this.fixedStep;
+      steps++;
+    }
+    if (steps === 4) this.accumulator = 0;
+  }
+
+  wake(b) {
+    b.sleeping = false;
+    b.sleepTimer = 0;
+  }
+
+  substep(h) {
+    const g = WORLD.gravity;
+    const tornado = this.tornado;
+
+    for (const b of this.bodies) {
+      const windSpeed = tornado.windAt(b.pos.x, b.pos.y, b.pos.z, _wind);
+
+      if (b.sleeping) {
+        if (windSpeed < 3) continue;
+        this.wake(b);
+      }
+
+      // Aerodynamic drag pulls the body toward the local wind velocity.
+      const dragK = this.drag / Math.cbrt(b.mass);
+      _rel.copy(_wind).sub(b.vel).multiplyScalar(dragK * h);
+      b.vel.add(_rel);
+      b.vel.y += g * h;
+      b.pos.addScaledVector(b.vel, h);
+
+      // Tumble in strong wind.
+      if (windSpeed > 1) {
+        const spin = (windSpeed * h * 0.12) / Math.cbrt(b.mass);
+        b.angVel.x += Math.sin(b.pos.y * 0.7 + b.phase + tornado.time * 1.3) * spin;
+        b.angVel.y += Math.cos(b.pos.x * 0.5 + b.phase + tornado.time * 0.9) * spin * 0.6;
+        b.angVel.z += Math.sin(b.pos.z * 0.6 + b.phase * 1.7 - tornado.time * 1.1) * spin;
+      }
+
+      // Integrate orientation.
+      const omega = b.angVel.length();
+      if (omega > 1e-5) {
+        _axis.copy(b.angVel).multiplyScalar(1 / omega);
+        _dq.setFromAxisAngle(_axis, omega * h);
+        b.quat.premultiply(_dq).normalize();
+      }
+      b.angVel.multiplyScalar(Math.exp(-h * 0.35));
+
+      // Ground contact.
+      const floor = groundSupport(b);
+      if (b.pos.y <= floor) {
+        b.pos.y = floor;
+        if (b.vel.y < 0) {
+          b.vel.y = b.vel.y < -2.5 ? -b.vel.y * b.restitution : 0;
+        }
+        const fr = Math.exp(-h * 4.5);
+        b.vel.x *= fr;
+        b.vel.z *= fr;
+        b.angVel.x *= Math.exp(-h * 6);
+        b.angVel.z *= Math.exp(-h * 6);
+        b.angVel.y *= Math.exp(-h * 2.5);
+
+        if (windSpeed < 0.8 && b.vel.lengthSq() < 0.35 && b.angVel.lengthSq() < 0.4) {
+          b.sleepTimer += h;
+          if (b.sleepTimer > 0.8) {
+            b.sleeping = true;
+            b.vel.set(0, 0, 0);
+            b.angVel.set(0, 0, 0);
+          }
+        } else {
+          b.sleepTimer = 0;
+        }
+      } else {
+        b.sleepTimer = 0;
+      }
+
+      // World bounds.
+      const lim = WORLD.half - 4;
+      if (Math.abs(b.pos.x) > lim) {
+        b.pos.x = Math.sign(b.pos.x) * lim;
+        b.vel.x *= -0.3;
+      }
+      if (Math.abs(b.pos.z) > lim) {
+        b.pos.z = Math.sign(b.pos.z) * lim;
+        b.vel.z *= -0.3;
+      }
+      if (b.pos.y > 170) {
+        b.pos.y = 170;
+        if (b.vel.y > 0) b.vel.y = 0;
+      }
+    }
+  }
+}

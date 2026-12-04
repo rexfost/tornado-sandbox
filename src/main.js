@@ -3,6 +3,7 @@ import { createWorld } from "./world.js";
 import { createCameraRig } from "./camera.js";
 import { Tornado } from "./tornado.js";
 import { PhysicsWorld } from "./physics.js";
+import { DebrisSystem } from "./debris.js";
 import { DEFAULT_TUNING } from "./config.js";
 
 const canvas = document.getElementById("scene");
@@ -18,6 +19,9 @@ const rig = createCameraRig(canvas);
 const tuning = { ...DEFAULT_TUNING };
 const tornado = new Tornado(tuning);
 const physics = new PhysicsWorld(tornado);
+const debris = new DebrisSystem(scene, physics);
+
+debris.scatter(90, 0, 0, 46);
 
 addEventListener("resize", () => {
   rig.resize();
@@ -31,6 +35,7 @@ function frame(now) {
 
   tornado.update(dt);
   physics.step(dt);
+  debris.sync();
   rig.update();
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);

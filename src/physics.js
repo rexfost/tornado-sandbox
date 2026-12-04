@@ -27,7 +27,7 @@ export function createBody({
     mass,
     color,
     held,
-    sleeping: !held,
+    sleeping: false,
     sleepTimer: 0,
     resistance,
     restitution,

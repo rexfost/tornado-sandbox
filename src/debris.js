@@ -67,6 +67,20 @@ export class DebrisSystem {
     }
   }
 
+  spawnClump(point, count = 5) {
+    const names = ["crate", "plank", "sheet", "barrel", "tire", "block"];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const r = Math.random() * 1.4;
+      const kindName = pick(names);
+      const lift = 2.4 + KINDS[kindName].half[1] + Math.random() * 1.2;
+      this.spawn(
+        kindName,
+        new THREE.Vector3(point.x + Math.cos(a) * r, lift, point.z + Math.sin(a) * r)
+      );
+    }
+  }
+
   sync() {
     const bodies = this.physics.bodies;
     const n = Math.min(bodies.length, this.capacity);

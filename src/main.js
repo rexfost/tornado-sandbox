@@ -23,6 +23,27 @@ const debris = new DebrisSystem(scene, physics);
 
 debris.scatter(90, 0, 0, 46);
 
+// Click the ground to drop a clump of debris.
+const raycaster = new THREE.Raycaster();
+const pointer = new THREE.Vector2();
+const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+const hit = new THREE.Vector3();
+let downPos = null;
+
+canvas.addEventListener("pointerdown", (e) => {
+  if (e.button === 0) downPos = { x: e.clientX, y: e.clientY };
+});
+
+canvas.addEventListener("pointerup", (e) => {
+  if (!downPos || e.button !== 0) return;
+  const moved = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+  downPos = null;
+  if (moved > 5) return;
+  pointer.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  raycaster.setFromCamera(pointer, rig.camera);
+  if (raycaster.ray.intersectPlane(groundPlane, hit)) debris.spawnClump(hit);
+});
+
 addEventListener("resize", () => {
   rig.resize();
   renderer.setSize(innerWidth, innerHeight);

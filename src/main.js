@@ -5,6 +5,7 @@ import { Tornado } from "./tornado.js";
 import { PhysicsWorld } from "./physics.js";
 import { DebrisSystem } from "./debris.js";
 import { Funnel } from "./particles.js";
+import { buildNeighborhood } from "./structures.js";
 import { DEFAULT_TUNING } from "./config.js";
 
 const canvas = document.getElementById("scene");
@@ -23,7 +24,15 @@ const physics = new PhysicsWorld(tornado);
 const debris = new DebrisSystem(scene, physics);
 const funnel = new Funnel(scene);
 
-debris.scatter(90, 0, 0, 46);
+function resetWorld() {
+  debris.reset();
+  tornado.x = 0;
+  tornado.z = 0;
+  tornado.heading = Math.random() * Math.PI * 2;
+  buildNeighborhood(physics, debris);
+  debris.scatter(90, 0, 0, 46);
+}
+resetWorld();
 
 // Click the ground to drop a clump of debris.
 const raycaster = new THREE.Raycaster();

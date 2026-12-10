@@ -53,6 +53,7 @@ export class PhysicsWorld {
     this.fixedStep = 1 / 60;
     this.accumulator = 0;
     this.drag = 2.3;
+    this.stats = { released: 0 };
   }
 
   add(body) {
@@ -63,6 +64,15 @@ export class PhysicsWorld {
 
   clear() {
     this.bodies.length = 0;
+    this.stats.released = 0;
+  }
+
+  release(b) {
+    if (!b.held) return;
+    b.held = false;
+    b.sleeping = false;
+    b.sleepTimer = 0;
+    this.stats.released++;
   }
 
   step(dt) {
@@ -87,6 +97,12 @@ export class PhysicsWorld {
 
     for (const b of this.bodies) {
       const windSpeed = tornado.windAt(b.pos.x, b.pos.y, b.pos.z, _wind);
+
+      // Anchored structure blocks let go once the wind overwhelms them.
+      if (b.held) {
+        if (windSpeed > b.resistance) this.release(b);
+        continue;
+      }
 
       if (b.sleeping) {
         if (windSpeed < 3) continue;

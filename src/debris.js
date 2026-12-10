@@ -53,9 +53,14 @@ export class DebrisSystem {
     });
     body.pos.y = Math.max(body.pos.y, kind.half[1]);
     const index = this.physics.add(body).id;
-    this.mesh.setColorAt(index, this._c.setHex(body.color));
-    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+    this.setColor(index, body.color);
     return body;
+  }
+
+  setColor(index, color) {
+    this._c.setHex(color);
+    this.mesh.setColorAt(index, this._c);
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
   }
 
   scatter(count, cx = 0, cz = 0, spread = 40) {

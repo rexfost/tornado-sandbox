@@ -16,6 +16,20 @@
 </head>
 <body>
   <canvas id="scene"></canvas>
+
+  <div id="hud" aria-live="polite"></div>
+
+  <aside id="panel">
+    <header class="panel-head">
+      <h1>Tornado Sandbox</h1>
+      <span id="rating">EF2</span>
+    </header>
+    <div id="panel-body"></div>
+    <footer class="panel-foot">
+      Drag to orbit · Right-drag to pan · Wheel to zoom · Click ground to drop debris
+    </footer>
+  </aside>
+
   <script type="module" src="./src/main.js"></script>
 </body>
 </html>

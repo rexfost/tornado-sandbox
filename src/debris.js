@@ -72,6 +72,22 @@ export class DebrisSystem {
     }
   }
 
+  clearLoose() {
+    const bodies = this.physics.bodies;
+    let write = 0;
+    for (let i = 0; i < bodies.length; i++) {
+      if (bodies[i].held) bodies[write++] = bodies[i];
+    }
+    bodies.length = write;
+    for (let i = 0; i < write; i++) {
+      const b = bodies[i];
+      b.id = i;
+      this._c.setHex(b.color);
+      this.mesh.setColorAt(i, this._c);
+    }
+    if (this.mesh.instanceColor) this.mesh.instanceColor.needsUpdate = true;
+  }
+
   spawnClump(point, count = 5) {
     const names = ["crate", "plank", "sheet", "barrel", "tire", "block"];
     for (let i = 0; i < count; i++) {

@@ -87,6 +87,25 @@ export function createUI({ tuning, actions }) {
   addButton("reset", "Reset", () => actions.onReset?.(), "accent");
   world.appendChild(btnRow);
 
+  const checks = {};
+
+  function addCheck(parent, label, checked, fn) {
+    const row = document.createElement("label");
+    row.className = "check";
+    const span = document.createElement("span");
+    span.textContent = label;
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.checked = checked;
+    input.addEventListener("change", () => fn(input.checked));
+    row.append(span, input);
+    parent.appendChild(row);
+    return input;
+  }
+
+  checks.follow = addCheck(world, "Follow camera", true, (v) => actions.onToggleFollow?.(v));
+  checks.wander = addCheck(world, "Auto wander", true, (v) => actions.onToggleWander?.(v));
+
   function refresh() {
     for (const key in sliders) {
       sliders[key].input.value = tuning[key];

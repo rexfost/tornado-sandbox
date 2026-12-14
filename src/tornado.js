@@ -1,4 +1,4 @@
-import { DEFAULT_TUNING } from "./config.js";
+import { DEFAULT_TUNING, WORLD } from "./config.js";
 
 function smoothstep(a, b, x) {
   const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
@@ -67,7 +67,37 @@ export class Tornado {
 
   update(dt) {
     this.time += dt;
-    this.x += Math.sin(this.heading) * this.tuning.moveSpeed * dt;
-    this.z += Math.cos(this.heading) * this.tuning.moveSpeed * dt;
+    const p = this.tuning;
+
+    if (this.wander) {
+      this.wanderTimer -= dt;
+      if (this.wanderTimer <= 0) {
+        this.wanderTimer = 2.5 + Math.random() * 3.5;
+        let target = Math.random() * Math.PI * 2;
+        const dist = Math.hypot(this.x, this.z);
+        if (dist > WORLD.tornadoBounds * 0.7) {
+          const toCenter = Math.atan2(-this.x, -this.z);
+          target = toCenter + (Math.random() - 0.5) * 1.6;
+        }
+        this.wanderHeading = target;
+      }
+
+      let diff = this.wanderHeading - this.heading;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+      this.heading += diff * Math.min(1, dt * 0.9);
+    }
+
+    this.x += Math.sin(this.heading) * p.moveSpeed * dt;
+    this.z += Math.cos(this.heading) * p.moveSpeed * dt;
+
+    const lim = WORLD.tornadoBounds;
+    if (Math.abs(this.x) > lim) {
+      this.x = Math.sign(this.x) * lim;
+      this.wanderHeading = Math.atan2(-this.x, -this.z);
+    }
+    if (Math.abs(this.z) > lim) {
+      this.z = Math.sign(this.z) * lim;
+      this.wanderHeading = Math.atan2(-this.x, -this.z);
+    }
   }
 }

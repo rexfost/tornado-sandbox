@@ -18,14 +18,29 @@ export function createCameraRig(canvas) {
     RIGHT: THREE.MOUSE.PAN,
   };
 
+  const follow = { enabled: true };
+
   function resize() {
     camera.aspect = innerWidth / innerHeight;
     camera.updateProjectionMatrix();
   }
 
-  function update() {
+  // When follow is enabled the orbit target (and camera) drift with the tornado.
+  function update(dt = 0, target) {
+    if (follow.enabled && target) {
+      const k = 1 - Math.exp(-dt * 2.5);
+      const dx = (target.x - controls.target.x) * k;
+      const dz = (target.z - controls.target.z) * k;
+      const dy = (6 - controls.target.y) * k * 0.2;
+      controls.target.x += dx;
+      controls.target.y += dy;
+      controls.target.z += dz;
+      camera.position.x += dx;
+      camera.position.y += dy;
+      camera.position.z += dz;
+    }
     controls.update();
   }
 
-  return { camera, controls, resize, update };
+  return { camera, controls, follow, resize, update };
 }

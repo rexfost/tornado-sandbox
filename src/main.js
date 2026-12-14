@@ -54,6 +54,12 @@ const ui = createUI({
     onSpawnHouse: () => buildRandomHouse(),
     onClearDebris: () => debris.clearLoose(),
     onReset: () => resetWorld(),
+    onToggleFollow: (v) => {
+      rig.follow.enabled = v;
+    },
+    onToggleWander: (v) => {
+      tornado.wander = v;
+    },
   },
 });
 
@@ -92,7 +98,7 @@ function frame(now) {
   physics.step(dt);
   funnel.update(dt, tornado);
   debris.sync();
-  rig.update();
+  rig.update(dt, tornado);
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);
 }

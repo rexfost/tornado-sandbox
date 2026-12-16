@@ -54,6 +54,7 @@ export class PhysicsWorld {
     this.accumulator = 0;
     this.drag = 2.3;
     this.stats = { released: 0 };
+    this.grid = new Map();
   }
 
   add(body) {
@@ -175,6 +176,122 @@ export class PhysicsWorld {
         b.pos.y = 170;
         if (b.vel.y > 0) b.vel.y = 0;
       }
+    }
+
+    this.resolveCollisions();
+  }
+
+  cellKey(x, y, z, cell) {
+    const ix = Math.floor(x / cell);
+    const iy = Math.floor(y / cell);
+    const iz = Math.floor(z / cell);
+    return ((ix * 73856093) ^ (iy * 19349663) ^ (iz * 83492791)) | 0;
+  }
+
+  // Sphere-sphere impulses over a spatial hash grid.
+  resolveCollisions() {
+    const cell = 3.2;
+    const grid = this.grid;
+    grid.clear();
+    const bodies = this.bodies;
+
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      const key = this.cellKey(b.pos.x, b.pos.y, b.pos.z, cell);
+      let bucket = grid.get(key);
+      if (!bucket) {
+        bucket = [];
+        grid.set(key, bucket);
+      }
+      bucket.push(b);
+    }
+
+    for (let i = 0; i < bodies.length; i++) {
+      const b = bodies[i];
+      if (b.held) continue;
+
+      const cx = Math.floor(b.pos.x / cell);
+      const cy = Math.floor(b.pos.y / cell);
+      const cz = Math.floor(b.pos.z / cell);
+
+      for (let ox = -1; ox <= 1; ox++) {
+        for (let oy = -1; oy <= 1; oy++) {
+          for (let oz = -1; oz <= 1; oz++) {
+            const key = (((cx + ox) * 73856093) ^ ((cy + oy) * 19349663) ^ ((cz + oz) * 83492791)) | 0;
+            const bucket = grid.get(key);
+            if (!bucket) continue;
+            for (let j = 0; j < bucket.length; j++) {
+              const o = bucket[j];
+              if (o === b) continue;
+              if (!o.held && o.id < b.id) continue;
+              if (b.sleeping && (o.sleeping || o.held)) continue;
+              this.collide(b, o);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  collide(b, o) {
+    const dx = o.pos.x - b.pos.x;
+    const dy = o.pos.y - b.pos.y;
+    const dz = o.pos.z - b.pos.z;
+    const minD = b.contactRadius + o.contactRadius;
+    const d2 = dx * dx + dy * dy + dz * dz;
+    if (d2 >= minD * minD || d2 < 1e-8) return;
+
+    const d = Math.sqrt(d2);
+    const nx = dx / d;
+    const ny = dy / d;
+    const nz = dz / d;
+    const rvx = o.vel.x - b.vel.x;
+    const rvy = o.vel.y - b.vel.y;
+    const rvz = o.vel.z - b.vel.z;
+    const vn = rvx * nx + rvy * ny + rvz * nz;
+
+    if (o.held) {
+      // Fast debris can knock an anchored block loose.
+      if (-vn > 6) {
+        this.release(o);
+      } else {
+        const overlap = minD - d;
+        b.pos.x -= nx * overlap;
+        b.pos.y -= ny * overlap;
+        b.pos.z -= nz * overlap;
+        if (vn < 0) {
+          const j = -(1 + 0.25) * vn;
+          b.vel.x -= nx * j;
+          b.vel.y -= ny * j;
+          b.vel.z -= nz * j;
+        }
+        return;
+      }
+    }
+
+    if (o.sleeping) this.wake(o);
+    if (b.sleeping) this.wake(b);
+
+    const wb = 1 / b.mass;
+    const wo = 1 / o.mass;
+    const total = wb + wo;
+    const overlap = (minD - d) * 0.8;
+
+    b.pos.x -= nx * overlap * (wb / total);
+    b.pos.y -= ny * overlap * (wb / total);
+    b.pos.z -= nz * overlap * (wb / total);
+    o.pos.x += nx * overlap * (wo / total);
+    o.pos.y += ny * overlap * (wo / total);
+    o.pos.z += nz * overlap * (wo / total);
+
+    if (vn < 0) {
+      const j = (-(1 + 0.15) * vn) / total;
+      b.vel.x -= nx * j * wb;
+      b.vel.y -= ny * j * wb;
+      b.vel.z -= nz * j * wb;
+      o.vel.x += nx * j * wo;
+      o.vel.y += ny * j * wo;
+      o.vel.z += nz * j * wo;
     }
   }
 }

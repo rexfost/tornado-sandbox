@@ -61,7 +61,7 @@ export function createUI({ tuning, actions }) {
 
   // ── Vortex ────────────────────────────────────────────
   const vortex = section("Vortex");
-  for (const key of ["radius", "wind", "strength", "height", "moveSpeed"]) {
+  for (const key of ["radius", "wind", "strength", "height", "moveSpeed", "turbulence"]) {
     addSlider(vortex, key);
   }
 

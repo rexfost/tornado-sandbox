@@ -44,7 +44,11 @@ export class Tornado {
     const hNorm = Math.min(1, h / p.height);
     const above = h > p.height ? Math.exp(-(h - p.height) / (p.height * 0.3)) : 1;
     const profile = inner * edge * above;
-    const speed = p.wind * p.strength * profile;
+
+    // Slow gusts pulse the whole vortex; turbulence shakes local wind.
+    const gust =
+      1 + (0.12 * Math.sin(this.time * 0.9) + 0.07 * Math.sin(this.time * 2.3 + 1.7)) * p.turbulence;
+    const speed = p.wind * p.strength * profile * gust;
 
     const inv = r > 1e-4 ? 1 / r : 0;
     const tx = -dz * inv;
@@ -57,10 +61,13 @@ export class Tornado {
     const topFade = 1 - 0.75 * smoothstep(0.72, 1.05, hNorm);
     const up = speed * 0.55 * liftFade * topFade;
 
+    const turb = p.turbulence * p.wind * p.strength * 0.16 * profile;
+    const ph = this.time * 1.9 + x * 0.11 + z * 0.09 + y * 0.13;
+
     out.set(
-      tx * speed - rx * speed * inward,
-      up,
-      tz * speed - rz * speed * inward
+      tx * speed - rx * speed * inward + Math.sin(ph * 1.31) * turb,
+      up + Math.sin(ph * 0.77 + 2.1) * turb * 0.8,
+      tz * speed - rz * speed * inward + Math.cos(ph * 1.17 + 0.6) * turb
     );
     return out.length();
   }

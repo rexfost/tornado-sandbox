@@ -85,8 +85,10 @@ export class Funnel {
       const y = h * p.height;
       const Rr = tornado.radiusAt(y) * rFactor;
       angle += (dt * p.wind * (0.5 + 0.5 * p.strength) * d[o + 3] * 0.75) / Math.max(Rr, 1.5);
-      const swayX = Math.sin(t * 0.8 + h * 5.0) * Rr * 0.06;
-      const swayZ = Math.cos(t * 0.7 + h * 4.0) * Rr * 0.06;
+      angle += Math.sin(t * 1.3 + h * 9.0 + i) * dt * p.turbulence * 0.6;
+      const sway = 0.04 + p.turbulence * 0.05;
+      const swayX = Math.sin(t * 0.8 + h * 5.0) * Rr * sway;
+      const swayZ = Math.cos(t * 0.7 + h * 4.0) * Rr * sway;
       pos[i * 3] = tornado.x + Math.cos(angle) * Rr + swayX;
       pos[i * 3 + 1] = y + 0.1;
       pos[i * 3 + 2] = tornado.z + Math.sin(angle) * Rr + swayZ;

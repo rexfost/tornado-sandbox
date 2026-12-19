@@ -7,7 +7,7 @@ import { DebrisSystem } from "./debris.js";
 import { Funnel } from "./particles.js";
 import { buildHouse, buildNeighborhood } from "./structures.js";
 import { createUI } from "./ui.js";
-import { DEFAULT_TUNING } from "./config.js";
+import { DEFAULT_TUNING, PRESETS } from "./config.js";
 
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -24,6 +24,7 @@ const tornado = new Tornado(tuning);
 const physics = new PhysicsWorld(tornado);
 const debris = new DebrisSystem(scene, physics);
 const funnel = new Funnel(scene);
+const state = { paused: false };
 
 function resetWorld() {
   debris.reset();
@@ -60,7 +61,32 @@ const ui = createUI({
     onToggleWander: (v) => {
       tornado.wander = v;
     },
+    onPreset: (name) => applyPreset(name),
+    onTogglePause: (v) => setPaused(v),
   },
+});
+
+function applyPreset(name) {
+  const preset = PRESETS[name];
+  if (!preset) return;
+  for (const key in tuning) {
+    if (key in preset) tuning[key] = preset[key];
+  }
+  ui.refresh();
+  ui.setActivePreset(name);
+}
+
+function setPaused(paused) {
+  state.paused = paused;
+  ui.setPaused(paused);
+}
+
+addEventListener("keydown", (e) => {
+  if (e.code !== "Space") return;
+  const tag = e.target && e.target.tagName;
+  if (tag === "INPUT" || tag === "BUTTON") return;
+  e.preventDefault();
+  setPaused(!state.paused);
 });
 
 // Click the ground to drop a clump of debris.
@@ -94,9 +120,11 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
 
-  tornado.update(dt);
-  physics.step(dt);
-  funnel.update(dt, tornado);
+  if (!state.paused) {
+    tornado.update(dt);
+    physics.step(dt);
+    funnel.update(dt, tornado);
+  }
   debris.sync();
   rig.update(dt, tornado);
   renderer.render(scene, rig.camera);

@@ -1,4 +1,4 @@
-import { LIMITS } from "./config.js";
+import { LIMITS, PRESETS } from "./config.js";
 
 const SLIDER_LABELS = {
   radius: "Radius",
@@ -51,6 +51,7 @@ export function createUI({ tuning, actions }) {
     input.addEventListener("input", () => {
       tuning[key] = Number(input.value);
       value.textContent = fmt(key, tuning[key]);
+      setActivePreset(null);
       actions.onTuning?.(key, tuning[key]);
     });
 
@@ -61,6 +62,28 @@ export function createUI({ tuning, actions }) {
 
   // ── Vortex ────────────────────────────────────────────
   const vortex = section("Vortex");
+
+  const presetRow = document.createElement("div");
+  presetRow.className = "presets";
+  const presetButtons = {};
+  for (const [key, preset] of Object.entries(PRESETS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = preset.label;
+    b.title = `${preset.name} — ${preset.wind} m/s`;
+    b.addEventListener("click", () => actions.onPreset?.(key));
+    presetRow.appendChild(b);
+    presetButtons[key] = b;
+  }
+  vortex.appendChild(presetRow);
+
+  function setActivePreset(name) {
+    for (const key in presetButtons) {
+      presetButtons[key].classList.toggle("on", key === name);
+    }
+  }
+  setActivePreset("ef2");
+
   for (const key of ["radius", "wind", "strength", "height", "moveSpeed", "turbulence"]) {
     addSlider(vortex, key);
   }
@@ -85,7 +108,15 @@ export function createUI({ tuning, actions }) {
   addButton("house", "Build house", () => actions.onSpawnHouse?.());
   addButton("clear", "Clear loose", () => actions.onClearDebris?.());
   addButton("reset", "Reset", () => actions.onReset?.(), "accent");
+  addButton("pause", "Pause", () => actions.onTogglePause?.(!paused));
   world.appendChild(btnRow);
+
+  let paused = false;
+  function setPaused(value) {
+    paused = value;
+    buttons.pause.textContent = value ? "Resume" : "Pause";
+    buttons.pause.classList.toggle("on", value);
+  }
 
   const checks = {};
 
@@ -113,5 +144,5 @@ export function createUI({ tuning, actions }) {
     }
   }
 
-  return { refresh, buttons, sliders };
+  return { refresh, setActivePreset, setPaused, buttons, sliders };
 }

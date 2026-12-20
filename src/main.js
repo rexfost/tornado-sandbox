@@ -7,6 +7,7 @@ import { DebrisSystem } from "./debris.js";
 import { Funnel } from "./particles.js";
 import { buildHouse, buildNeighborhood } from "./structures.js";
 import { createUI } from "./ui.js";
+import { WindAudio } from "./audio.js";
 import { DEFAULT_TUNING, PRESETS } from "./config.js";
 
 const canvas = document.getElementById("scene");
@@ -24,6 +25,7 @@ const tornado = new Tornado(tuning);
 const physics = new PhysicsWorld(tornado);
 const debris = new DebrisSystem(scene, physics);
 const funnel = new Funnel(scene);
+const audio = new WindAudio();
 const state = { paused: false };
 
 function resetWorld() {
@@ -63,6 +65,7 @@ const ui = createUI({
     },
     onPreset: (name) => applyPreset(name),
     onTogglePause: (v) => setPaused(v),
+    onToggleSound: (v) => audio.setEnabled(v),
   },
 });
 
@@ -127,6 +130,7 @@ function frame(now) {
   }
   debris.sync();
   rig.update(dt, tornado);
+  audio.update(tornado, rig.camera, state.paused);
   renderer.render(scene, rig.camera);
   requestAnimationFrame(frame);
 }

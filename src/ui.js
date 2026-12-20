@@ -136,6 +136,7 @@ export function createUI({ tuning, actions }) {
 
   checks.follow = addCheck(world, "Follow camera", true, (v) => actions.onToggleFollow?.(v));
   checks.wander = addCheck(world, "Auto wander", true, (v) => actions.onToggleWander?.(v));
+  checks.sound = addCheck(world, "Wind audio", false, (v) => actions.onToggleSound?.(v));
 
   function refresh() {
     for (const key in sliders) {

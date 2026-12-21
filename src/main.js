@@ -8,7 +8,7 @@ import { Funnel } from "./particles.js";
 import { buildHouse, buildNeighborhood } from "./structures.js";
 import { createUI } from "./ui.js";
 import { WindAudio } from "./audio.js";
-import { DEFAULT_TUNING, PRESETS } from "./config.js";
+import { DEFAULT_TUNING, PRESETS, efRating } from "./config.js";
 
 const canvas = document.getElementById("scene");
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -119,6 +119,9 @@ addEventListener("resize", () => {
 });
 
 let last = performance.now();
+let statsTimer = 0;
+let statsFrames = 0;
+
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
@@ -132,6 +135,21 @@ function frame(now) {
   rig.update(dt, tornado);
   audio.update(tornado, rig.camera, state.paused);
   renderer.render(scene, rig.camera);
+
+  statsTimer += dt;
+  statsFrames++;
+  if (statsTimer >= 0.25) {
+    ui.setStats({
+      wind: tuning.wind,
+      destroyed: physics.stats.released,
+      debris: physics.bodies.length,
+      fps: Math.round(statsFrames / statsTimer),
+      rating: efRating(tuning.wind),
+    });
+    statsTimer = 0;
+    statsFrames = 0;
+  }
+
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

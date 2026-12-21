@@ -19,6 +19,35 @@ export function createUI({ tuning, actions }) {
   const body = document.getElementById("panel-body");
   const sliders = {};
 
+  // ── HUD ───────────────────────────────────────────────
+  const hud = document.getElementById("hud");
+  const ratingEl = document.getElementById("rating");
+  const stats = {};
+  for (const [id, label] of [
+    ["wind", "wind"],
+    ["destroyed", "blocks destroyed"],
+    ["debris", "bodies"],
+    ["fps", "fps"],
+  ]) {
+    const el = document.createElement("div");
+    el.className = "stat";
+    const strong = document.createElement("strong");
+    strong.textContent = "0";
+    const span = document.createElement("span");
+    span.textContent = label;
+    el.append(strong, span);
+    hud.appendChild(el);
+    stats[id] = strong;
+  }
+
+  function setStats({ wind, destroyed, debris, fps, rating }) {
+    stats.wind.textContent = `${Math.round(wind)} m/s`;
+    stats.destroyed.textContent = destroyed;
+    stats.debris.textContent = debris;
+    stats.fps.textContent = fps;
+    if (rating) ratingEl.textContent = rating;
+  }
+
   function section(title) {
     const el = document.createElement("section");
     el.className = "group";
@@ -145,5 +174,5 @@ export function createUI({ tuning, actions }) {
     }
   }
 
-  return { refresh, setActivePreset, setPaused, buttons, sliders };
+  return { refresh, setActivePreset, setPaused, setStats, buttons, sliders };
 }

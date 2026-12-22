@@ -23,13 +23,13 @@ export class Funnel {
     this.data = new Float32Array(count * 4);
     const positions = new Float32Array(count * 3);
     const colors = new Float32Array(count * 3);
-    const low = [0.5, 0.44, 0.37];
-    const high = [0.94, 0.96, 0.98];
+    const low = [0.46, 0.42, 0.37];
+    const high = [0.86, 0.88, 0.9];
 
     for (let i = 0; i < count; i++) {
-      const dust = Math.random() < 0.2;
-      const h = dust ? Math.random() * 0.06 : Math.random() * 1.1;
-      const rFactor = dust ? 0.9 + Math.random() * 1.3 : 0.22 + Math.random() * 1.0;
+      const dust = Math.random() < 0.18;
+      const h = dust ? Math.random() * 0.05 : Math.random() * 1.1;
+      const rFactor = dust ? 0.9 + Math.random() * 1.1 : 0.2 + Math.pow(Math.random(), 1.5) * 1.05;
       this.data[i * 4] = h;
       this.data[i * 4 + 1] = rFactor;
       this.data[i * 4 + 2] = Math.random() * Math.PI * 2;
@@ -78,7 +78,7 @@ export class Funnel {
       let angle = d[o + 2];
       if (h > 1.12) {
         h = Math.random() * 0.03;
-        rFactor = 0.22 + Math.random() * 1.0;
+        rFactor = 0.2 + Math.pow(Math.random(), 1.5) * 1.05;
         angle = Math.random() * Math.PI * 2;
         d[o + 1] = rFactor;
       }
@@ -96,8 +96,8 @@ export class Funnel {
       d[o + 2] = angle;
     }
     this.points.geometry.attributes.position.needsUpdate = true;
-    this.material.size = Math.max(0.8, 0.5 + p.radius * 0.07);
-    this.material.opacity = 0.35 + Math.min(0.45, p.strength * 0.3);
+    this.material.size = Math.max(0.7, 0.45 + p.radius * 0.06);
+    this.material.opacity = 0.32 + Math.min(0.4, p.strength * 0.25);
 
     // Storm cloud cap above the funnel.
     this.cloud.position.set(tornado.x, p.height * 1.06, tornado.z);

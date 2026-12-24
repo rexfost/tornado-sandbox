@@ -1,0 +1,17 @@
+{
+  "name": "tornado-sandbox",
+  "productName": "Tornado Sandbox",
+  "version": "1.1.0",
+  "description": "3D tornado sandbox with real-time physics and destructible buildings.",
+  "private": true,
+  "main": "desktop/main.cjs",
+  "scripts": {
+    "start": "electron .",
+    "icon": "node scripts/make-icon.mjs",
+    "build": "node scripts/make-icon.mjs && node scripts/build-desktop.mjs"
+  },
+  "devDependencies": {
+    "@electron/packager": "^20.3.1",
+    "electron": "^45.8.2"
+  }
+}

@@ -2,7 +2,7 @@
 
 A browser-based 3D sandbox for playing with a tornado: real-time rigid-body physics, debris that gets sucked up and flung around, and voxel houses that break apart when the wind gets strong enough.
 
-Built with [Three.js](https://threejs.org/) — no build step, just ES modules.
+Built with [Three.js](https://threejs.org/) (vendored under `vendor/`, so it runs offline). The web version has no build step — just ES modules.
 
 ## Running
 
@@ -15,6 +15,18 @@ python -m http.server 8080
 ```
 
 Then open http://localhost:8080.
+
+## Windows desktop app (.exe)
+
+```bash
+npm install
+npm start        # run in an Electron window
+npm run build    # package -> dist/TornadoSandbox-win32-x64/TornadoSandbox.exe
+```
+
+The packaged app bundles its own tiny static server and Electron runtime; no local server or internet needed. Press `F11` to toggle fullscreen.
+
+## Controls
 
 ## Controls
 
@@ -56,6 +68,10 @@ The panel on the right has everything else.
 ```
 index.html          page shell, import map, HUD and panel markup
 styles.css          glass panel + HUD styling
+package.json        electron dev scripts + packaging config
+desktop/main.cjs    electron main process + local static server
+scripts/            icon generator and @electron/packager build script
+vendor/             vendored three.js r160 and OrbitControls
 src/
   main.js           bootstrap, world reset, input and render loop
   config.js         world bounds, default tuning, slider limits, presets, EF rating

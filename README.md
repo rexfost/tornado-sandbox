@@ -1,6 +1,6 @@
 # Tornado Sandbox
 
-A browser-based 3D sandbox for playing with a tornado: real-time rigid-body physics, debris that gets sucked up and flung around, and voxel houses that break apart when the wind gets strong enough.
+A browser-based 3D sandbox for playing with a tornado: real-time rigid-body physics, debris that gets sucked up and flung around, and detailed houses that come apart piece by piece when the wind gets strong enough.
 
 Built with [Three.js](https://threejs.org/) (vendored under `vendor/`, so it runs offline). The web version has no build step — just ES modules.
 
@@ -25,8 +25,6 @@ npm run build    # package -> dist/TornadoSandbox-win32-x64/TornadoSandbox.exe
 ```
 
 The packaged app bundles its own tiny static server and Electron runtime; no local server or internet needed. Press `F11` to toggle fullscreen.
-
-## Controls
 
 ## Controls
 
@@ -58,9 +56,10 @@ The panel on the right has everything else.
 ## How it works
 
 - **Wind field** — a Rankine-style vortex: solid-body rotation inside the core, decay outside, inward suction near the edge, an updraft that peaks in the middle of the funnel, and altitude widening.
-- **Physics** — fixed 60 Hz substeps. Bodies feel drag toward the local wind velocity, gravity, tumbling torque, ground contact against their true rotated support height, friction and sleep. Debris collides through a spatial hash with sphere-sphere impulses.
-- **Destruction** — every structure block is anchored with a wind-resistance threshold. When local wind beats it, the block releases into the simulation. Fast debris impacts can knock blocks loose too.
-- **Rendering** — all rigid bodies share one `InstancedMesh`. The funnel is three concentric shader shells that swirl faster near the ground, with seamless procedural streak noise, edge softening and a dusty base flare. Above it a storm-wide procedural cloud deck covers the map, slowly rotating around the tornado and dipping into a darker wall cloud where the funnel meets it.
+- **Physics** — a custom rigid-body solver on fixed 60 Hz substeps. Every body is an oriented box with its full inertia tensor and realistic mass. Wind is applied as pressure drag at all 8 corners, so flat sheets and slim planks naturally catch the air, spin, and weathervane into the flow. Gravity is 9.81 m/s². Contacts against the ground and between boxes use sequential impulses with Coulomb friction and restitution, found with a 15-axis separating-axis test over a spatial-hash broadphase. Resting pieces get rolling resistance and fall asleep once they settle.
+- **Houses** — each house is built from around 90 separate pieces on a concrete foundation: framed wall bays with siding, windows with glass, mullions and sills, doors with casings, corner boards and trim, stepped gable walls with attic vents, shingled roof panels with a ridge cap, and optionally a brick chimney and a covered porch. Six exterior styles range from clapboard siding to painted brick.
+- **Destruction** — every anchored piece has a wind-resistance rating. Glass and thin trim let go first, then shingles and doors, then walls and gables; foundations and stoops stay put. When local wind beats a piece's rating it releases into the simulation. Fast debris strikes can knock other pieces loose on impact, while heavy anchored parts shrug off light hits.
+- **Rendering** — all rigid bodies share one `InstancedMesh` with a patched Phong material: per-instance pattern IDs draw procedural clapboard siding, staggered roof shingles, reflective sky-tinted glass, running-bond brick with mortar, and timber planks in the shader. The funnel is three concentric shader shells that swirl faster near the ground, with seamless procedural streak noise, edge softening and a dusty base flare. Above it a storm-wide procedural cloud deck covers the map, slowly rotating around the tornado and dipping into a darker wall cloud where the funnel meets it.
 - **Audio** — looping filtered noise whose gain and filter frequency react to wind speed and camera distance.
 
 ## Project layout
@@ -78,9 +77,9 @@ src/
   world.js          ground, grid, storm sky dome, fog and lights
   camera.js         orbit camera rig with follow mode
   tornado.js        vortex wind model, wander steering and gusts
-  physics.js        bodies, solver, ground contact, collisions
-  debris.js         instanced debris rendering and spawners
-  structures.js     voxel houses and anchored blocks
+  physics.js        rigid-body solver, corner-level aerodynamics, OBB contacts
+  debris.js         instanced rendering, procedural surface patterns, spawners
+  structures.js     piece-by-piece houses, styles and anchored parts
   particles.js      shader funnel shells and storm-wide cloud deck
   audio.js          procedural wind sound
   ui.js             panel, sliders, toggles, presets and HUD stats

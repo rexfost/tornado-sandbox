@@ -3,7 +3,7 @@ export const WORLD = {
   half: 200,
   tornadoBounds: 120,
   maxBodies: 2400,
-  gravity: -12,
+  gravity: -9.81,
 };
 
 export const DEFAULT_TUNING = {

@@ -57,9 +57,9 @@ export class Tornado {
     const rz = dz * inv;
 
     const inward = 0.42 * (s <= 1 ? s : Math.pow(1 / s, 0.5));
-    const liftFade = 0.3 + 0.7 * smoothstep(0, 0.3, hNorm);
+    const liftFade = 0.55 + 0.45 * smoothstep(0, 0.28, hNorm);
     const topFade = 1 - 0.75 * smoothstep(0.72, 1.05, hNorm);
-    const up = speed * 0.55 * liftFade * topFade;
+    const up = speed * 0.85 * liftFade * topFade;
 
     const turb = p.turbulence * p.wind * p.strength * 0.16 * profile;
     const ph = this.time * 1.9 + x * 0.11 + z * 0.09 + y * 0.13;

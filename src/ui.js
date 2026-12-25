@@ -25,7 +25,7 @@ export function createUI({ tuning, actions }) {
   const stats = {};
   for (const [id, label] of [
     ["wind", "wind"],
-    ["destroyed", "blocks destroyed"],
+    ["destroyed", "pieces destroyed"],
     ["debris", "bodies"],
     ["fps", "fps"],
   ]) {

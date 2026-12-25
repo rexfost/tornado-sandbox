@@ -626,12 +626,19 @@ export class PhysicsWorld {
 
     let oStatic = o.held;
     if (oStatic) {
-      // Fast debris can knock an anchored block loose.
+      // A fast, heavy piece can knock an anchored part loose, but the impact
+      // has to carry enough momentum for that part's rating: a light pane
+      // can break glass, while walls and furniture shrug it off. This keeps
+      // loose roof sheets from snowballing a house into total collapse.
       _rv.copy(b.angVel).cross(_rB).add(b.vel).negate();
       const vnHeld = _rv.dot(_n);
-      if (-vnHeld > BREAK_SPEED && o.resistance < IMPACT_BREAK_LIMIT) {
-        this.release(o);
-        oStatic = false;
+      const impactSpeed = -vnHeld;
+      if (impactSpeed > BREAK_SPEED && o.resistance < IMPACT_BREAK_LIMIT) {
+        const momentum = b.mass * impactSpeed;
+        if (momentum > 1.5 * o.resistance * o.resistance) {
+          this.release(o);
+          oStatic = false;
+        }
       }
     }
 

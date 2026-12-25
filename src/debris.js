@@ -10,6 +10,10 @@ export const PATTERN = {
   GLASS: 3,
   BRICK: 4,
   WOOD: 5,
+  PLASTER: 6,
+  FLOOR: 7,
+  RUG: 8,
+  FABRIC: 9,
 };
 
 export const KINDS = {
@@ -35,65 +39,166 @@ const PATTERN_GLSL = /* glsl */ `
 varying float vPattern;
 varying vec3 vLocalM;
 varying vec3 vLocalN;
+varying vec3 vScaleM;
+varying vec3 vInstPos;
+varying vec3 vWorldN;
 
 float pHash(vec2 p) {
   return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
 }
 
-void applyPattern(inout vec4 diffuseColor) {
-  int p = int(vPattern + 0.5);
+vec3 plasterTone(vec2 q) {
+  float grain = pHash(floor(q * 7.0)) * 0.035;
+  float grad = 0.965 + 0.035 * smoothstep(0.0, 2.8, q.y);
+  return vec3(grad - grain * 0.5 - 0.01, grad - grain * 0.5 - 0.012, grad - grain * 0.5 - 0.022);
+}
 
-  if (p == 1) {
-    // Clapboard siding: overlapping horizontal boards on the vertical faces.
-    float vert = 1.0 - step(0.5, abs(vLocalN.y));
-    float y = vLocalM.y / 0.24;
-    float f = fract(y);
-    float board = pHash(vec2(floor(y), 3.0));
-    float shade = 1.0 - 0.27 * (1.0 - smoothstep(0.0, 0.20, f));
-    shade *= 0.95 + 0.10 * board;
-    diffuseColor.rgb *= mix(1.0, shade, vert);
-  } else if (p == 2) {
-    // Asphalt shingles: staggered tabs running down the roof slope (local z).
-    float row = (vLocalM.z + 2.0) / 0.30;
-    float r = floor(row);
-    float fy = fract(row);
-    float tx = (vLocalM.x + mod(r, 2.0) * 0.135) / 0.27;
+void applyPattern(inout vec4 diffuseColor) {
+  int pat = int(vPattern + 0.5);
+  // Piece-local coordinates from the bottom-left-back corner, in metres.
+  vec3 pl = vLocalM + vScaleM * 0.5;
+  float pw = max(vScaleM.x, 0.001);
+  float ph = max(vScaleM.y, 0.001);
+  float pd = max(vScaleM.z, 0.001);
+
+  if (pat == 1) {
+    // Clapboard siding on the outward face of a wall panel (+Z), plaster inside.
+    if (vLocalN.z < -0.5) {
+      diffuseColor.rgb = vec3(0.84, 0.81, 0.74) * plasterTone(pl.xy);
+    } else if (vLocalN.z > 0.5) {
+      float n = max(1.0, floor(ph / 0.175 + 0.5));
+      float b = pl.y / ph * n;
+      float id = floor(b);
+      float f = fract(b);
+      float shade = 1.0 - 0.27 * (1.0 - smoothstep(0.0, 0.22, f));
+      shade *= 0.94 + 0.10 * pHash(vec2(id, 3.0));
+      float ex = smoothstep(0.0, 0.018, min(pl.x, pw - pl.x));
+      float ey = smoothstep(0.0, 0.012, min(pl.y, ph - pl.y));
+      shade *= mix(0.76, 1.0, min(ex, ey));
+      diffuseColor.rgb *= shade;
+    } else {
+      diffuseColor.rgb *= 0.8;
+    }
+  } else if (pat == 2) {
+    // Asphalt shingles: staggered tabs running down the roof slope.
+    float rows = max(1.0, floor(pd / 0.30 + 0.5));
+    float qz = vWorldN.z >= 0.0 ? pl.z : (pd - pl.z);
+    float r = qz / pd * rows;
+    float ri = floor(r);
+    float fy = fract(r);
+    float cols = max(1.0, floor(pw / 0.27 + 0.5));
+    float tx = pl.x / pw * cols + 0.5 * mod(ri, 2.0);
+    float ti = floor(tx);
     float fx = fract(tx);
-    float tab = pHash(vec2(floor(tx), r));
-    float shade = (0.82 + 0.18 * smoothstep(0.0, 0.15, fy));
-    shade *= 0.90 + 0.20 * tab;
-    shade *= mix(0.70, 1.0, smoothstep(0.0, 0.10, fx) * smoothstep(0.0, 0.10, 1.0 - fx));
+    float seed = floor(vInstPos.x * 0.31 + vInstPos.z * 0.23);
+    float tab = pHash(vec2(ti + mod(ri, 2.0) * 5.0 + seed, ri + 1.0));
+    float shade = 0.86 + 0.14 * smoothstep(0.0, 0.2, fy);
+    shade *= 0.89 + 0.21 * tab;
+    shade *= mix(0.66, 1.0, smoothstep(0.0, 0.09, fx) * smoothstep(0.0, 0.09, 1.0 - fx));
     diffuseColor.rgb *= shade;
-  } else if (p == 3) {
-    // Glazing: pale sky reflection brightening toward the top plus highlights.
-    float g = clamp(vLocalM.y * 0.8 + 0.5, 0.0, 1.0);
-    vec3 low = vec3(0.07, 0.13, 0.19);
-    vec3 high = vec3(0.36, 0.52, 0.66);
-    float band = sin((vLocalM.x * 0.9 + vLocalM.y * 1.3) * 4.0);
-    float streak = smoothstep(0.84, 0.98, band) * 0.22;
-    streak += smoothstep(0.55, 0.75, sin((vLocalM.x * 0.7 + vLocalM.y * 1.0) * 2.2 + 1.7) * 0.5 + 0.5) * 0.05;
-    diffuseColor.rgb = mix(low, high, g) + vec3(0.72, 0.84, 0.94) * streak;
+  } else if (pat == 3) {
+    // Window pane: white sash border around reflective, sky-tinted glazing.
+    float frame = 0.046;
+    float ex = min(pl.x, pw - pl.x);
+    float ey = min(pl.y, ph - pl.y);
+    float edge = min(ex, ey);
+    if (edge < frame) {
+      float bevel = smoothstep(frame - 0.012, frame, edge);
+      vec3 sash = vec3(0.86, 0.85, 0.80) * (0.84 + 0.16 * bevel);
+      sash *= 0.94 + 0.06 * smoothstep(0.0, ph, pl.y);
+      diffuseColor.rgb = sash;
+    } else {
+      float g = clamp(pl.y / ph * 0.85 + 0.08, 0.0, 1.0);
+      vec3 low = vec3(0.06, 0.11, 0.16);
+      vec3 high = vec3(0.40, 0.56, 0.70);
+      float seed = pHash(vInstPos.xz * 0.731 + vec2(vInstPos.y * 0.37));
+      float band = sin((pl.x * 1.6 + pl.y * 1.3) * 3.6 + seed * 6.283);
+      float streak = smoothstep(0.86, 0.99, band) * 0.25;
+      streak += smoothstep(0.55, 0.78, sin((pl.x * 1.1 + pl.y * 0.9) * 2.4 + seed * 4.0) * 0.5 + 0.5) * 0.05;
+      float inner = smoothstep(frame, frame + 0.02, edge);
+      diffuseColor.rgb = (mix(low, high, g) + vec3(0.72, 0.84, 0.94) * streak) * inner;
+    }
     diffuseColor.a = 1.0;
-  } else if (p == 4) {
-    // Running-bond brickwork with pale mortar joints.
-    vec2 b = vec2(vLocalM.x / 0.32, vLocalM.y / 0.115);
-    b.x += 0.5 * mod(floor(b.y), 2.0);
-    vec2 f = fract(b);
-    float mx = smoothstep(0.03, 0.075, f.x) * smoothstep(0.0, 0.045, 1.0 - f.x);
-    float my = smoothstep(0.06, 0.14, f.y) * smoothstep(0.0, 0.08, 1.0 - f.y);
-    float mortar = 1.0 - mx * my;
-    float tint = 0.84 + 0.28 * pHash(floor(b));
-    vec3 brickCol = diffuseColor.rgb * tint;
-    diffuseColor.rgb = mix(brickCol, vec3(0.50, 0.48, 0.44), mortar);
-  } else if (p == 5) {
+  } else if (pat == 4) {
+    // Brick wall: running-bond brickwork outside, plaster on the inner face.
+    if (vLocalN.z < -0.5) {
+      diffuseColor.rgb = vec3(0.84, 0.81, 0.74) * plasterTone(pl.xy);
+    } else if (vLocalN.z > 0.5) {
+      float rows = max(1.0, floor(ph / 0.0875 + 0.5));
+      float ny = pl.y / ph * rows;
+      float idy = floor(ny);
+      float fy = fract(ny);
+      float cols = max(1.0, floor(pw / 0.34 + 0.5));
+      float nx = pl.x / pw * cols + 0.5 * mod(idy, 2.0);
+      float idx = floor(nx);
+      float fx = fract(nx);
+      float mx = smoothstep(0.03, 0.075, fx) * smoothstep(0.0, 0.045, 1.0 - fx);
+      float my = smoothstep(0.08, 0.18, fy) * smoothstep(0.0, 0.10, 1.0 - fy);
+      float mortar = 1.0 - mx * my;
+      float seed = mod(idy, 7.0) * 13.0 + floor(vInstPos.x * 0.5 + vInstPos.z * 0.7);
+      float tint = 0.84 + 0.28 * pHash(vec2(idx + seed, idy + seed * 0.37));
+      vec3 brickCol = diffuseColor.rgb * tint;
+      float ex = smoothstep(0.0, 0.02, min(pl.x, pw - pl.x));
+      vec3 mortarCol = vec3(0.54, 0.52, 0.47) * mix(0.86, 1.0, ex);
+      diffuseColor.rgb = mix(brickCol, mortarCol, mortar);
+    } else {
+      diffuseColor.rgb *= 0.8;
+    }
+  } else if (pat == 5) {
     // Timber boards: vertical seams with subtle grain.
-    float x = vLocalM.x / 0.15;
+    float x = pl.x / 0.15;
     float fx = fract(x);
     float id = floor(x);
     float seam = smoothstep(0.0, 0.06, fx) * smoothstep(0.0, 0.06, 1.0 - fx);
     float tint = 0.88 + 0.24 * pHash(vec2(id, 11.0));
-    float grain = 0.94 + 0.10 * sin(vLocalM.y * 22.0 + id * 3.7);
-    diffuseColor.rgb *= mix(0.60, 1.0, seam) * tint * grain;
+    float grain = 0.94 + 0.10 * sin(pl.y * 22.0 + id * 3.7);
+    float edge = smoothstep(0.0, 0.015, min(pl.x, pw - pl.x));
+    diffuseColor.rgb *= mix(0.62, 1.0, seam * edge) * tint * grain;
+  } else if (pat == 6) {
+    // Painted plaster / drywall: tinted by the instance colour, faint texture.
+    float n = pHash(floor(pl.xy * 6.0)) * 0.04;
+    float grad = 0.96 + 0.04 * smoothstep(0.42, 3.0, pl.y);
+    diffuseColor.rgb *= grad - n * 0.6;
+    if (abs(vLocalN.z) < 0.5) diffuseColor.rgb *= 0.86;
+  } else if (pat == 7) {
+    // Timber floor boards with seams, staggered butt joints and grain.
+    if (vLocalN.y > 0.5) {
+      float plankW = 0.17;
+      float bpx = pl.x / plankW;
+      float pid = floor(bpx);
+      float fx = fract(bpx);
+      float seam = smoothstep(0.0, 0.05, fx) * smoothstep(0.0, 0.05, 1.0 - fx);
+      float rowLen = 1.35;
+      float pseed = floor(vInstPos.x * 0.3 + vInstPos.z * 0.5);
+      float jz = fract((pl.z + pHash(vec2(pid, 9.0 + pseed)) * rowLen) / rowLen);
+      float joint = smoothstep(0.0, 0.012, min(jz, 1.0 - jz));
+      float tint = 0.86 + 0.24 * pHash(vec2(pid, 7.0 + pseed));
+      float grain = 0.93 + 0.09 * sin(pl.z * 11.0 + pid * 4.1 + vInstPos.x);
+      diffuseColor.rgb *= mix(0.74, 1.0, seam) * mix(0.8, 1.0, joint) * tint * grain;
+    } else {
+      diffuseColor.rgb *= 0.78;
+    }
+  } else if (pat == 8) {
+    // Woven rug with a border and a diamond medallion.
+    if (vLocalN.y > 0.5) {
+      vec2 q = vec2(pl.x / pw - 0.5, pl.z / pd - 0.5);
+      float weave = 0.93 + 0.07 * sin(pl.x * 90.0) * sin(pl.z * 90.0 + 1.0);
+      vec3 base = diffuseColor.rgb;
+      vec3 accent = base * 0.55 + vec3(0.30, 0.26, 0.20);
+      float border = step(0.42, max(abs(q.x), abs(q.y)));
+      float diamond = abs(q.x) * 1.2 + abs(q.y) * 0.9;
+      vec3 inner = mix(accent, base, smoothstep(0.28, 0.34, diamond));
+      inner = mix(inner, accent, smoothstep(0.10, 0.16, diamond) * 0.65);
+      inner = mix(inner, accent, 0.55 * border);
+      diffuseColor.rgb = inner * weave;
+    } else {
+      diffuseColor.rgb *= 0.7;
+    }
+  } else if (pat == 9) {
+    // Soft woven fabric for upholstery, mattresses and shades.
+    float weave = 0.93 + 0.07 * sin(pl.x * 120.0 + pl.z * 90.0) * sin(pl.y * 110.0 + pl.x * 60.0);
+    float edge = smoothstep(0.0, 0.03, min(min(pl.x, pw - pl.x), min(pl.y, ph - pl.y)));
+    diffuseColor.rgb *= weave * (0.93 + 0.07 * edge);
   }
 }
 `;
@@ -108,7 +213,7 @@ function createMaterial() {
     shader.vertexShader = shader.vertexShader
       .replace(
         "#include <common>",
-        "#include <common>\nattribute float aPattern;\nvarying float vPattern;\nvarying vec3 vLocalM;\nvarying vec3 vLocalN;"
+        "#include <common>\nattribute float aPattern;\nvarying float vPattern;\nvarying vec3 vLocalM;\nvarying vec3 vLocalN;\nvarying vec3 vScaleM;\nvarying vec3 vInstPos;\nvarying vec3 vWorldN;"
       )
       .replace(
         "#include <begin_vertex>",
@@ -122,8 +227,14 @@ function createMaterial() {
             length(instanceMatrix[2].xyz)
           );
           vLocalM = position * iScale;
+          vScaleM = iScale;
+          vInstPos = instanceMatrix[3].xyz;
+          vWorldN = normalize(mat3(instanceMatrix) * (normal / max(iScale, vec3(0.0001))));
         #else
           vLocalM = position;
+          vScaleM = vec3(1.0);
+          vInstPos = vec3(0.0);
+          vWorldN = normal;
         #endif`
       );
     shader.fragmentShader = shader.fragmentShader

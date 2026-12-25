@@ -2,7 +2,7 @@ export const WORLD = {
   size: 400,
   half: 200,
   tornadoBounds: 120,
-  maxBodies: 2400,
+  maxBodies: 3600,
   gravity: -9.81,
 };
 

@@ -34,7 +34,7 @@ function resetWorld() {
   tornado.z = 0;
   tornado.heading = Math.random() * Math.PI * 2;
   buildNeighborhood(physics, debris);
-  debris.scatter(90, 0, 0, 46);
+  debris.scatter(70, 0, 0, 46);
 }
 resetWorld();
 

@@ -60,7 +60,7 @@ The panel on the right has everything else.
 - **Wind field** — a Rankine-style vortex: solid-body rotation inside the core, decay outside, inward suction near the edge, an updraft that peaks in the middle of the funnel, and altitude widening.
 - **Physics** — fixed 60 Hz substeps. Bodies feel drag toward the local wind velocity, gravity, tumbling torque, ground contact against their true rotated support height, friction and sleep. Debris collides through a spatial hash with sphere-sphere impulses.
 - **Destruction** — every structure block is anchored with a wind-resistance threshold. When local wind beats it, the block releases into the simulation. Fast debris impacts can knock blocks loose too.
-- **Rendering** — all rigid bodies share one `InstancedMesh`; the funnel is a CPU-animated point cloud plus a cloud cap that follows the tornado.
+- **Rendering** — all rigid bodies share one `InstancedMesh`. The funnel is three concentric shader shells that swirl faster near the ground, with seamless procedural streak noise, edge softening and a dusty base flare. Above it a storm-wide procedural cloud deck covers the map, slowly rotating around the tornado and dipping into a darker wall cloud where the funnel meets it.
 - **Audio** — looping filtered noise whose gain and filter frequency react to wind speed and camera distance.
 
 ## Project layout
@@ -75,13 +75,13 @@ vendor/             vendored three.js r160 and OrbitControls
 src/
   main.js           bootstrap, world reset, input and render loop
   config.js         world bounds, default tuning, slider limits, presets, EF rating
-  world.js          ground, grid, fog and lights
+  world.js          ground, grid, storm sky dome, fog and lights
   camera.js         orbit camera rig with follow mode
   tornado.js        vortex wind model, wander steering and gusts
   physics.js        bodies, solver, ground contact, collisions
   debris.js         instanced debris rendering and spawners
   structures.js     voxel houses and anchored blocks
-  particles.js      funnel particles and cloud cap
+  particles.js      shader funnel shells and storm-wide cloud deck
   audio.js          procedural wind sound
   ui.js             panel, sliders, toggles, presets and HUD stats
 ```

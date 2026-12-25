@@ -4,7 +4,7 @@ import { createCameraRig } from "./camera.js";
 import { Tornado } from "./tornado.js";
 import { PhysicsWorld } from "./physics.js";
 import { DebrisSystem } from "./debris.js";
-import { Funnel } from "./particles.js";
+import { Storm } from "./particles.js";
 import { buildHouse, buildNeighborhood } from "./structures.js";
 import { createUI } from "./ui.js";
 import { WindAudio } from "./audio.js";
@@ -24,7 +24,7 @@ const tuning = { ...DEFAULT_TUNING };
 const tornado = new Tornado(tuning);
 const physics = new PhysicsWorld(tornado);
 const debris = new DebrisSystem(scene, physics);
-const funnel = new Funnel(scene);
+const storm = new Storm(scene);
 const audio = new WindAudio();
 const state = { paused: false };
 
@@ -129,7 +129,7 @@ function frame(now) {
   if (!state.paused) {
     tornado.update(dt);
     physics.step(dt);
-    funnel.update(dt, tornado);
+    storm.update(dt, tornado);
   }
   debris.sync();
   rig.update(dt, tornado);

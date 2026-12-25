@@ -3,10 +3,10 @@ import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
 export function createCameraRig(canvas) {
   const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 1200);
-  camera.position.set(36, 30, 44);
+  camera.position.set(80, 24, 98);
 
   const controls = new OrbitControls(camera, canvas);
-  controls.target.set(0, 8, 0);
+  controls.target.set(0, 18, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
   controls.minDistance = 8;
@@ -31,7 +31,7 @@ export function createCameraRig(canvas) {
       const k = 1 - Math.exp(-dt * 2.5);
       const dx = (target.x - controls.target.x) * k;
       const dz = (target.z - controls.target.z) * k;
-      const dy = (6 - controls.target.y) * k * 0.2;
+      const dy = (16 - controls.target.y) * k * 0.2;
       controls.target.x += dx;
       controls.target.y += dy;
       controls.target.z += dz;
